@@ -1,0 +1,37 @@
+-- Utilisateurs : connexion par code email, aucun mot de passe stocké
+CREATE EXTENSION IF NOT EXISTS pgcrypto;   -- pour crypt() : hachage du code
+
+
+CREATE TABLE IF NOT EXISTS users (
+    id            SERIAL       PRIMARY KEY,
+    email         VARCHAR(255) NOT NULL UNIQUE,
+    role          VARCHAR(10)  NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+
+    topics        TEXT[]       NOT NULL DEFAULT '{}',
+    send_time     TIME         NOT NULL DEFAULT '08:00',
+    timezone      VARCHAR(64)  NOT NULL DEFAULT 'Indian/Reunion',
+    last_sent_at  TIMESTAMPTZ,
+    active        BOOLEAN      NOT NULL DEFAULT TRUE,   -- FALSE = désabonné
+
+    consent_at    TIMESTAMPTZ  NOT NULL,                -- RGPD : consentement obligatoire
+    created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+-- Codes OTP à 6 chiffres envoyés par email
+CREATE TABLE IF NOT EXISTS login_otp (
+    id          SERIAL       PRIMARY KEY,
+    email       VARCHAR(255) NOT NULL,
+    code_hash   TEXT         NOT NULL,                  -- jamais le code en clair
+    attempts    INT          NOT NULL DEFAULT 0,
+    session_id TEXT NOT NULL,
+    expires_at  TIMESTAMPTZ  NOT NULL DEFAULT now() + INTERVAL '10 minutes',
+    created_at  TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+
+
+-- Session de chat connectée → utilisateur
+CREATE TABLE IF NOT EXISTS sessions (
+    session_id  TEXT         PRIMARY KEY,                 -- sessionId du Chat Trigger
+    user_id     INT          NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at  TIMESTAMPTZ  NOT NULL DEFAULT now() + INTERVAL '12 hours'
+);
