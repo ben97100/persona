@@ -1,0 +1,331 @@
+[
+  {
+    "updatedAt": "2026-11-03T06:54:43.762Z",
+    "createdAt": "2026-11-02T11:30:48.585Z",
+    "id": "wSrB0kfam1S3WrtJ",
+    "name": "My workflow",
+    "description": null,
+    "active": false,
+    "isArchived": false,
+    "nodes": [
+      {
+        "parameters": {
+          "options": {
+            "responseMode": "responseNodes"
+          }
+        },
+        "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+        "typeVersion": 1.5,
+        "position": [
+          -208,
+          0
+        ],
+        "id": "fb90f5ae-cb0a-4932-8969-ab5dc8168d4d",
+        "name": "When chat message received",
+        "webhookId": "bff240f5-701f-467e-96b5-458226d5560f"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 4
+            },
+            "conditions": [
+              {
+                "id": "475dfd0d-1b5b-4c0a-a167-bdbbf7126ef5",
+                "leftValue": "={{ $json.chatInput }}",
+                "rightValue": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+                "operator": {
+                  "type": "string",
+                  "operation": "regex"
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          224,
+          0
+        ],
+        "id": "954c51e6-3185-4099-83c0-9079fadd6179",
+        "name": "If"
+      },
+      {
+        "parameters": {
+          "mode": "runOnceForEachItem",
+          "jsCode": "const crypto = require('crypto');\nconst chat = $('When chat message received').item.json;\n\nreturn {\n  code: crypto.randomInt(0, 1000000).toString().padStart(6, '0'),\n  email: chat.chatInput.trim().toLowerCase(),\n  sessionId: chat.sessionId,\n};\n"
+        },
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          880,
+          -768
+        ],
+        "id": "97087b6c-9fce-43b2-b358-143cdba1fdc1",
+        "name": "Code in JavaScript"
+      },
+      {
+        "parameters": {
+          "message": "Envoie-moi ton adresse email pour commencer.",
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chat",
+        "typeVersion": 1.3,
+        "position": [
+          576,
+          128
+        ],
+        "id": "82733fb2-ae97-430e-bed6-3e4b44f7a297",
+        "name": "Chat1",
+        "webhookId": "d5950845-da67-4feb-b3a2-6f4ba01de178"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 4
+            },
+            "conditions": [
+              {
+                "id": "52cfeb8c-65ea-4888-8af4-16bfd1352516",
+                "leftValue": "={{ $json.data.approved }}",
+                "rightValue": false,
+                "operator": {
+                  "type": "boolean",
+                  "operation": "true",
+                  "singleValue": true
+                }
+              }
+            ],
+            "combinator": "and"
+          },
+          "options": {}
+        },
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.4,
+        "position": [
+          624,
+          -560
+        ],
+        "id": "db7b7496-1ae6-4055-9768-f28840c6db99",
+        "name": "If1"
+      },
+      {
+        "parameters": {
+          "operation": "sendAndWait",
+          "message": "🔒 Avant de continuer\n\nPour t'envoyer ta newsletter, Persona doit conserver :\n• ton adresse email\n• tes sujets d'intérêt et ton heure d'envoi\n\nCes données servent uniquement à t'envoyer ta newsletter. Elles ne sont jamais vendues ni partagées.\n\nTu peux à tout moment écrire :\n• « me désabonner » pour arrêter les envois\n• « mes données » pour voir ce qu'on a sur toi\n• « supprimer mes données » pour tout effacer\n\nTu acceptes ?\n",
+          "responseType": "approval",
+          "approvalOptions": {
+            "values": {
+              "approvalType": "double",
+              "approveLabel": "J'accepte",
+              "disapproveLabel": "Je refuse"
+            }
+          },
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chat",
+        "typeVersion": 1.3,
+        "position": [
+          432,
+          -496
+        ],
+        "id": "c70c8971-013d-43c5-b52a-b74557e99664",
+        "name": "Chat",
+        "webhookId": "d0555ed1-eec2-4676-8059-a8c13d8606b9"
+      },
+      {
+        "parameters": {
+          "fromEmail": "REDACTED",
+          "toEmail": "={{ $json.email }}",
+          "subject": "Ton code de vérification Persona",
+          "emailFormat": "text",
+          "text": "=Bonjour,\\n\\nTon code de vérification est : {{ $json.code }}\\n\\nIl expire dans 10 minutes.\\n\\nSi tu n'as rien demandé, ignore ce message.",
+          "options": {}
+        },
+        "type": "n8n-nodes-base.emailSend",
+        "typeVersion": 2.1,
+        "position": [
+          1104,
+          -768
+        ],
+        "id": "78829422-11e0-4cda-9c8f-f745bf78d33e",
+        "name": "Send an Email",
+        "webhookId": "7b39d990-fa1b-4f18-8fce-5d3c07e92bfc",
+        "credentials": {
+          "smtp": {
+            "id": "pJYg7TRMtC794goa",
+            "name": "SMTP account"
+          }
+        }
+      },
+      {
+        "parameters": {
+          "message": "📧 Code envoyé ! Tape les 6 chiffres.",
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chat",
+        "typeVersion": 1.3,
+        "position": [
+          1328,
+          -768
+        ],
+        "id": "fedb84f6-ee5c-462c-a950-a5f8e883eff5",
+        "name": "Chat2",
+        "webhookId": "f23dbc28-093d-4461-b4a1-318534bb6cb7"
+      },
+      {
+        "parameters": {
+          "message": "Pas de souci, ton email n'a pas été enregistré.",
+          "options": {}
+        },
+        "type": "@n8n/n8n-nodes-langchain.chat",
+        "typeVersion": 1.3,
+        "position": [
+          1264,
+          -464
+        ],
+        "id": "44e38f56-413d-47c1-8db8-4db7f9375b08",
+        "name": "Chat3",
+        "webhookId": "e353a9c6-8a04-4d49-b943-4fd20eaa2014"
+      }
+    ],
+    "connections": {
+      "When chat message received": {
+        "main": [
+          [
+            {
+              "node": "If",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "If": {
+        "main": [
+          [
+            {
+              "node": "Chat",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Chat1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Chat1": {
+        "main": [
+          []
+        ]
+      },
+      "If1": {
+        "main": [
+          [
+            {
+              "node": "Code in JavaScript",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Chat3",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Chat": {
+        "main": [
+          [
+            {
+              "node": "If1",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Code in JavaScript": {
+        "main": [
+          [
+            {
+              "node": "Send an Email",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Send an Email": {
+        "main": [
+          [
+            {
+              "node": "Chat2",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "binaryMode": "separate"
+    },
+    "staticData": null,
+    "meta": {
+      "templateCredsSetupCompleted": true
+    },
+    "nodeGroups": [],
+    "pinData": {},
+    "versionId": "acabc36e-f9c9-4765-8d8b-d73602334c8d",
+    "activeVersionId": null,
+    "versionCounter": 120,
+    "triggerCount": 0,
+    "sourceWorkflowId": null,
+    "tags": [],
+    "shared": [
+      {
+        "updatedAt": "2026-11-02T11:30:48.592Z",
+        "createdAt": "2026-11-02T11:30:48.592Z",
+        "role": "workflow:owner",
+        "workflowId": "wSrB0kfam1S3WrtJ",
+        "projectId": "n3xTLQgqiQ943bIx",
+        "project": {
+          "updatedAt": "2026-11-02T10:23:33.495Z",
+          "createdAt": "2026-11-02T10:19:07.342Z",
+          "id": "n3xTLQgqiQ943bIx",
+          "name": "ben maillot <REDACTED>",
+          "type": "personal",
+          "icon": null,
+          "description": null,
+          "customTelemetryTags": [],
+          "creatorId": "5d30e277-ece3-4695-8712-561167d63374"
+        }
+      }
+    ],
+    "versionMetadata": {
+      "name": null,
+      "description": null
+    }
+  }
+]
