@@ -108,7 +108,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT id, email, topics, timezone\nFROM users\nWHERE active\n  AND (now() AT TIME ZONE timezone)::time >= send_time\n  AND (last_sent_at IS NULL\n       OR (last_sent_at AT TIME ZONE timezone)::date < (now() AT TIME ZONE timezone)::date);\n",
+        "query": "SELECT id, email, topics, timezone\nFROM users\nWHERE active\n  AND (send_now\n       OR ((now() AT TIME ZONE timezone)::time >= send_time\n           AND (last_sent_at IS NULL\n                OR (last_sent_at AT TIME ZONE timezone)::date < (now() AT TIME ZONE timezone)::date)));\n",
         "options": {}
       },
       "type": "n8n-nodes-base.postgres",

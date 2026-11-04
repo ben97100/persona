@@ -12,6 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
     timezone      VARCHAR(64)  NOT NULL DEFAULT 'Indian/Reunion',
     last_sent_at  TIMESTAMPTZ,
     active        BOOLEAN      NOT NULL DEFAULT TRUE,   -- FALSE = désabonné
+    send_now      BOOLEAN      NOT NULL DEFAULT FALSE,  -- newsletter demandée via le chat
 
     consent_at    TIMESTAMPTZ  NOT NULL,                -- RGPD : consentement obligatoire
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
