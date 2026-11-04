@@ -43,8 +43,8 @@
       "type": "n8n-nodes-base.rssFeedRead",
       "typeVersion": 1.2,
       "position": [
-        192,
-        16
+        240,
+        -32
       ],
       "id": "497dd5cd-54d7-4bc4-b1fa-d047d9e6a440",
       "name": "RSS MUSIQUE"
@@ -58,7 +58,7 @@
       "typeVersion": 1.2,
       "position": [
         240,
-        208
+        160
       ],
       "id": "ea9bfdab-b091-4cca-876d-0262063d85ab",
       "name": "RSS Read"
@@ -128,6 +128,8 @@
     },
     {
       "parameters": {
+        "promptType": "define",
+        "text": "=Tu rédiges une newsletter courte en français pour {{ $json.email }}.\nSes centres d'intérêt : {{ $json.topics.join(', ') }}.\n\nVoici les articles des dernières 24h :\n{{ $json.articles.map(a => `- ${a.title} (${a.link}) : ${a.snippet}`).join('\\n') }}\n\nSélectionne les 5 articles les plus pertinents pour ses centres d'intérêt,\nfais un résumé de 1-2 phrases pour chacun avec le lien, et un titre accrocheur.\nRéponds en HTML simple (h2, p, a), sans balise <html> ni <body>.\n",
         "batching": {}
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
@@ -138,6 +140,25 @@
       ],
       "id": "b82be5db-efac-49c0-9173-3daa5a92d1eb",
       "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1136,
+        64
+      ],
+      "id": "4d068780-e2cf-4800-874a-816781d42b20",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ysiZ8yIhZD3F4KIZ",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -244,6 +265,17 @@
           }
         ]
       ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -251,7 +283,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "70d31048-2dbb-42f7-907b-6b9ced6cd133",
+  "versionId": "e81c4dc9-5901-4e5f-bd8a-bf4a090be6bb",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "6b4dbd2435d09033a6e37c9fffb875facd21e9c5c40fc1346b501ad6937fcf44"
