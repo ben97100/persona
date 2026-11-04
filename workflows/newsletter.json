@@ -1,0 +1,262 @@
+{
+  "name": "newsletter",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 30
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -576,
+        16
+      ],
+      "id": "247638e6-26ad-4178-957e-3902d68e2ff5",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "http://www.gamekult.com/feeds/actu.html",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        -256
+      ],
+      "id": "d5826c43-5108-42a5-84b3-b0ca420d0d18",
+      "name": "RSS JEU VIDEO"
+    },
+    {
+      "parameters": {
+        "url": "https://www.resmusica.com/feed/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        192,
+        16
+      ],
+      "id": "497dd5cd-54d7-4bc4-b1fa-d047d9e6a440",
+      "name": "RSS MUSIQUE"
+    },
+    {
+      "parameters": {
+        "url": "https://www.lemonde.fr/rss/une.xml",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        240,
+        208
+      ],
+      "id": "ea9bfdab-b091-4cca-876d-0262063d85ab",
+      "name": "RSS Read"
+    },
+    {
+      "parameters": {
+        "url": "https://feeds.bbci.co.uk/news/business/rss.xml",
+        "options": {
+          "customFields": ""
+        }
+      },
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        256,
+        -560
+      ],
+      "id": "b77d5420-e807-4e35-bc13-5234cf95c7d7",
+      "name": "RSS Read1"
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        752,
+        -144
+      ],
+      "id": "9a2ca87a-b15f-4453-a578-465a3c3fd533",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "jsCode": "const DAY = 24 * 60 * 60 * 1000;\nconst seen = new Set();\nconst articles = [];\n\nfor (const { json: a } of $input.all()) {\n  const date = new Date(a.isoDate || a.pubDate);\n  if (!a.link || seen.has(a.link) || isNaN(date) || Date.now() - date > DAY) continue;\n  seen.add(a.link);\n  articles.push({\n    title: a.title,\n    link: a.link,\n    snippet: (a.contentSnippet || '').slice(0, 200),\n  });\n}\n\nreturn $('Users to send').all().map(u => ({ json: { ...u.json, articles } }));\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        -144
+      ],
+      "id": "5cb4d35d-a53b-407b-8d9d-6b07f11778a8",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT id, email, topics, timezone\nFROM users\nWHERE active\n  AND (now() AT TIME ZONE timezone)::time >= send_time\n  AND (last_sent_at IS NULL\n       OR (last_sent_at AT TIME ZONE timezone)::date < (now() AT TIME ZONE timezone)::date);\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        -144,
+        16
+      ],
+      "id": "f6f367c5-a844-49f8-8ee0-028b80de69a8",
+      "name": "Users to send",
+      "credentials": {
+        "postgres": {
+          "id": "19PsrgdCDU3Y02Ne",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1200,
+        -144
+      ],
+      "id": "b82be5db-efac-49c0-9173-3daa5a92d1eb",
+      "name": "Basic LLM Chain"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Users to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS MUSIQUE": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "RSS Read1": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS JEU VIDEO": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "RSS Read": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Users to send": {
+      "main": [
+        [
+          {
+            "node": "RSS MUSIQUE",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS JEU VIDEO",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "70d31048-2dbb-42f7-907b-6b9ced6cd133",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6b4dbd2435d09033a6e37c9fffb875facd21e9c5c40fc1346b501ad6937fcf44"
+  },
+  "nodeGroups": [],
+  "id": "dSWFs3pNWmyz3HP5",
+  "tags": []
+}

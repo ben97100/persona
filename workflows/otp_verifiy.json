@@ -1,0 +1,585 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -208,
+        0
+      ],
+      "id": "fb90f5ae-cb0a-4932-8969-ab5dc8168d4d",
+      "name": "When chat message received",
+      "webhookId": "bff240f5-701f-467e-96b5-458226d5560f"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "475dfd0d-1b5b-4c0a-a167-bdbbf7126ef5",
+              "leftValue": "={{ $json.chatInput }}",
+              "rightValue": "^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        224,
+        0
+      ],
+      "id": "954c51e6-3185-4099-83c0-9079fadd6179",
+      "name": "Check Email ?"
+    },
+    {
+      "parameters": {
+        "message": "Envoie-moi ton adresse email pour commencer.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        896,
+        16
+      ],
+      "id": "82733fb2-ae97-430e-bed6-3e4b44f7a297",
+      "name": "No email",
+      "webhookId": "d5950845-da67-4feb-b3a2-6f4ba01de178"
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "message": "🔒 Avant de continuer\n\nPour t'envoyer ta newsletter, Persona doit conserver :\n• ton adresse email\n• tes sujets d'intérêt et ton heure d'envoi\n\nCes données servent uniquement à t'envoyer ta newsletter. Elles ne sont jamais vendues ni partagées.\n\nTu peux à tout moment écrire :\n• « me désabonner » pour arrêter les envois\n• « mes données » pour voir ce qu'on a sur toi\n• « supprimer mes données » pour tout effacer\n\nTu acceptes ?\n",
+        "responseType": "approval",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double",
+            "approveLabel": "J'accepte",
+            "disapproveLabel": "Je refuse"
+          }
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        432,
+        -496
+      ],
+      "id": "c70c8971-013d-43c5-b52a-b74557e99664",
+      "name": "Email OK",
+      "webhookId": "d0555ed1-eec2-4676-8059-a8c13d8606b9"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const crypto = require('crypto');\nconst chat = $('When chat message received').item.json;\n\nreturn {\n  code: crypto.randomInt(0, 1000000).toString().padStart(6, '0'),\n  email: chat.chatInput.trim().toLowerCase(),\n  sessionId: chat.sessionId,\n};\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -768
+      ],
+      "id": "97087b6c-9fce-43b2-b358-143cdba1fdc1",
+      "name": "Hash de code"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "52cfeb8c-65ea-4888-8af4-16bfd1352516",
+              "leftValue": "={{ $json.data.approved }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        736,
+        -560
+      ],
+      "id": "db7b7496-1ae6-4055-9768-f28840c6db99",
+      "name": "Consent ?"
+    },
+    {
+      "parameters": {
+        "message": "Pas de souci, ton email n'a pas été enregistré.",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        1264,
+        -464
+      ],
+      "id": "44e38f56-413d-47c1-8db8-4db7f9375b08",
+      "name": "No consent",
+      "webhookId": "e353a9c6-8a04-4d49-b943-4fd20eaa2014"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH del AS (DELETE FROM login_otp WHERE session_id = $2)\nINSERT INTO login_otp (email, code_hash, session_id)\nVALUES ($1, crypt($3, gen_salt('bf')), $2)\nRETURNING email;\n",
+        "options": {
+          "queryReplacement": "={{ [$json.email, $json.sessionId, $json.code] }}\n"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1104,
+        -768
+      ],
+      "id": "14b20a0b-8513-49b4-aa16-1b23a41dd67a",
+      "name": "Stock email",
+      "credentials": {
+        "postgres": {
+          "id": "19PsrgdCDU3Y02Ne",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "REDACTED",
+        "toEmail": "={{ $json.email }}",
+        "subject": "Ton code de vérification Persona",
+        "emailFormat": "text",
+        "text": "=Bonjour,\\n\\nTon code de vérification est : {{ $('Hash de code').item.json.code }}\\n\\nIl expire dans 10 minutes.\\n\\nSi tu n'as rien demandé, ignore ce message.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1328,
+        -768
+      ],
+      "id": "78829422-11e0-4cda-9c8f-f745bf78d33e",
+      "name": "SEND OTP",
+      "webhookId": "7b39d990-fa1b-4f18-8fce-5d3c07e92bfc",
+      "credentials": {
+        "smtp": {
+          "id": "pJYg7TRMtC794goa",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "message": "📧 Code envoyé ! Tape les 6 chiffres.",
+        "options": {
+          "limitWaitTime": {
+            "values": {
+              "resumeAmount": 10,
+              "resumeUnit": "minutes"
+            }
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        1552,
+        -768
+      ],
+      "id": "fedb84f6-ee5c-462c-a950-a5f8e883eff5",
+      "name": "Check OTP",
+      "webhookId": "f23dbc28-093d-4461-b4a1-318534bb6cb7"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE login_otp\nSET attempts = attempts + 1\nWHERE id = (\n  SELECT id FROM login_otp\n  WHERE session_id = $1 AND expires_at > now() AND attempts < 5\n  ORDER BY created_at DESC LIMIT 1\n)\nRETURNING email, attempts, (code_hash = crypt($2, code_hash)) AS valid;\n",
+        "options": {
+          "queryReplacement": "={{ $('Hash de code').item.json.sessionId }}, {{ ($json.data?.text ?? $json.chatInput ?? $json.text ?? '').toString().trim() }}\n"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1776,
+        -768
+      ],
+      "id": "bbd611d2-2b93-44ee-b431-cc0d0536bf05",
+      "name": "Verify attempt OTP",
+      "alwaysOutputData": true,
+      "credentials": {
+        "postgres": {
+          "id": "19PsrgdCDU3Y02Ne",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.valid }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "9219a28b-516b-452a-b0ab-6c939868ff11"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "OK"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 4
+                },
+                "conditions": [
+                  {
+                    "id": "60719c07-2d94-4fc7-af8c-a2f7da65fd85",
+                    "leftValue": "={{ $json.attempts ?? 99 }}",
+                    "rightValue": 5,
+                    "operator": {
+                      "type": "number",
+                      "operation": "lt"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "REESAYER "
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "bloquer ",
+          "allMatchingOutputs": false
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.5,
+      "position": [
+        2000,
+        -784
+      ],
+      "id": "a5a754b7-207b-4b18-afc6-a5ecc65c6a7d",
+      "name": "Check number of attempt "
+    },
+    {
+      "parameters": {
+        "operation": "sendAndWait",
+        "message": "=❌ Code incorrect, il te reste {{ 5 - $json.attempts }} essai(s). Retape le code :",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        2224,
+        -768
+      ],
+      "id": "97daf63c-9606-4201-a6d1-218291acb705",
+      "name": "Retry OTP",
+      "webhookId": "26eb21c9-fe30-4485-8377-6f0fdab4b019"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH otp AS (\n  DELETE FROM login_otp WHERE session_id = $1 RETURNING email\n), u AS (\n  INSERT INTO users (email, consent_at)\n  SELECT email, now() FROM otp\n  ON CONFLICT (email) DO UPDATE SET email = EXCLUDED.email\n  RETURNING id\n)\nINSERT INTO sessions (session_id, user_id)\nSELECT $1, id FROM u\nON CONFLICT (session_id) DO UPDATE\n  SET user_id = EXCLUDED.user_id, expires_at = now() + INTERVAL '12 hours'\nRETURNING user_id;\n",
+        "options": {
+          "queryReplacement": "={{ $('Hash de code').item.json.sessionId }}\n"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        2208,
+        -1056
+      ],
+      "id": "a839bd52-b1e6-4c8f-9ee3-2bfe14927473",
+      "name": "Check OTP and SESSION",
+      "credentials": {
+        "postgres": {
+          "id": "19PsrgdCDU3Y02Ne",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "message": "✅ Code validé, tu es connecté !\n",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        2432,
+        -1056
+      ],
+      "id": "89417e5a-4490-4d6f-b153-f5a4a50d508b",
+      "name": "Code connected",
+      "webhookId": "a11a693f-e2b1-4df9-ad7d-85dbe46d6618"
+    },
+    {
+      "parameters": {
+        "fromEmail": "REDACTED",
+        "toEmail": "={{ $('Verify attempt OTP').item.json.email }}",
+        "subject": "Création du compte",
+        "emailFormat": "text",
+        "text": "Ton compte a été crée !",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        2656,
+        -1056
+      ],
+      "id": "86377224-9b86-4b42-97f0-8c503ae18c56",
+      "name": "SEND MAIL connnected",
+      "webhookId": "152f6aab-c79f-49ac-b5e3-76580e4a8a53",
+      "credentials": {
+        "smtp": {
+          "id": "pJYg7TRMtC794goa",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Check Email ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Email ?": {
+      "main": [
+        [
+          {
+            "node": "Email OK",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "No email": {
+      "main": [
+        []
+      ]
+    },
+    "Email OK": {
+      "main": [
+        [
+          {
+            "node": "Consent ?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hash de code": {
+      "main": [
+        [
+          {
+            "node": "Stock email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consent ?": {
+      "main": [
+        [
+          {
+            "node": "Hash de code",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "No consent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stock email": {
+      "main": [
+        [
+          {
+            "node": "SEND OTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "SEND OTP": {
+      "main": [
+        [
+          {
+            "node": "Check OTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check OTP": {
+      "main": [
+        [
+          {
+            "node": "Verify attempt OTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify attempt OTP": {
+      "main": [
+        [
+          {
+            "node": "Check number of attempt ",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check number of attempt ": {
+      "main": [
+        [
+          {
+            "node": "Check OTP and SESSION",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Retry OTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retry OTP": {
+      "main": [
+        [
+          {
+            "node": "Verify attempt OTP",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check OTP and SESSION": {
+      "main": [
+        [
+          {
+            "node": "Code connected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code connected": {
+      "main": [
+        [
+          {
+            "node": "SEND MAIL connnected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "eff471f5-5148-4716-b4ca-c681c207ecb6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6b4dbd2435d09033a6e37c9fffb875facd21e9c5c40fc1346b501ad6937fcf44"
+  },
+  "nodeGroups": [],
+  "id": "wSrB0kfam1S3WrtJ",
+  "tags": []
+}
