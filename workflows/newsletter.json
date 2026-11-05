@@ -29,11 +29,12 @@
       "type": "n8n-nodes-base.rssFeedRead",
       "typeVersion": 1.2,
       "position": [
-        240,
-        -256
+        -320,
+        -272
       ],
       "id": "d5826c43-5108-42a5-84b3-b0ca420d0d18",
-      "name": "RSS JEU VIDEO"
+      "name": "RSS JEU VIDEO",
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -43,11 +44,12 @@
       "type": "n8n-nodes-base.rssFeedRead",
       "typeVersion": 1.2,
       "position": [
-        240,
-        -32
+        -320,
+        -80
       ],
       "id": "497dd5cd-54d7-4bc4-b1fa-d047d9e6a440",
-      "name": "RSS MUSIQUE"
+      "name": "RSS MUSIQUE",
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -57,11 +59,12 @@
       "type": "n8n-nodes-base.rssFeedRead",
       "typeVersion": 1.2,
       "position": [
-        240,
-        160
+        -320,
+        112
       ],
       "id": "ea9bfdab-b091-4cca-876d-0262063d85ab",
-      "name": "RSS Read"
+      "name": "RSS Read",
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -73,11 +76,12 @@
       "type": "n8n-nodes-base.rssFeedRead",
       "typeVersion": 1.2,
       "position": [
-        256,
-        -560
+        -320,
+        -464
       ],
       "id": "b77d5420-e807-4e35-bc13-5234cf95c7d7",
-      "name": "RSS Read1"
+      "name": "RSS Read1",
+      "onError": "continueRegularOutput"
     },
     {
       "parameters": {
@@ -86,24 +90,11 @@
       "type": "n8n-nodes-base.merge",
       "typeVersion": 3.2,
       "position": [
-        752,
+        -64,
         -144
       ],
       "id": "9a2ca87a-b15f-4453-a578-465a3c3fd533",
       "name": "Merge"
-    },
-    {
-      "parameters": {
-        "jsCode": "const DAY = 24 * 60 * 60 * 1000;\nconst seen = new Set();\nconst articles = [];\n\nfor (const { json: a } of $input.all()) {\n  const date = new Date(a.isoDate || a.pubDate);\n  if (!a.link || seen.has(a.link) || isNaN(date) || Date.now() - date > DAY) continue;\n  seen.add(a.link);\n  articles.push({\n    title: a.title,\n    link: a.link,\n    snippet: (a.contentSnippet || '').slice(0, 200),\n  });\n}\n\nreturn $('Users to send').all().map(u => ({ json: { ...u.json, articles } }));\n"
-      },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        976,
-        -144
-      ],
-      "id": "5cb4d35d-a53b-407b-8d9d-6b07f11778a8",
-      "name": "Code in JavaScript"
     },
     {
       "parameters": {
@@ -114,8 +105,8 @@
       "type": "n8n-nodes-base.postgres",
       "typeVersion": 2.8,
       "position": [
-        -144,
-        16
+        384,
+        -144
       ],
       "id": "f6f367c5-a844-49f8-8ee0-028b80de69a8",
       "name": "Users to send",
@@ -129,13 +120,13 @@
     {
       "parameters": {
         "promptType": "define",
-        "text": "=Tu rédiges une newsletter courte en français pour {{ $json.email }}.\nSes centres d'intérêt : {{ $json.topics.join(', ') }}.\n\nVoici les articles des dernières 24h :\n{{ $json.articles.map(a => `- ${a.title} (${a.link}) : ${a.snippet}`).join('\\n') }}\n\nSélectionne les 5 articles les plus pertinents pour ses centres d'intérêt,\nfais un résumé de 1-2 phrases pour chacun avec le lien, et un titre accrocheur.\nRéponds en HTML simple (h2, p, a), sans balise <html> ni <body>.\n",
+        "text": "=Tu rédiges une newsletter courte en français pour {{ $json.email }}.\nSes centres d'intérêt : {{ $json.topics.length ? $json.topics.join(', ') : 'non précisés (choisis les actualités les plus importantes)' }}.\n\nVoici les articles des dernières 24h :\n{{ $('Articles du jour').first().json.articles.map(a => `- ${a.title} (${a.link}) : ${a.snippet}`).join('\\n') }}\n\nSélectionne les 5 articles les plus pertinents pour ses centres d'intérêt,\nfais un résumé de 1-2 phrases pour chacun avec le lien, et un titre accrocheur.\nRéponds uniquement en HTML simple (h2, p, a), sans balise <html> ni <body>, sans bloc ``` autour.\n",
         "batching": {}
       },
       "type": "@n8n/n8n-nodes-langchain.chainLlm",
       "typeVersion": 1.9,
       "position": [
-        1200,
+        608,
         -144
       ],
       "id": "b82be5db-efac-49c0-9173-3daa5a92d1eb",
@@ -148,7 +139,7 @@
       "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
       "typeVersion": 1.2,
       "position": [
-        1136,
+        608,
         64
       ],
       "id": "4d068780-e2cf-4800-874a-816781d42b20",
@@ -159,6 +150,110 @@
           "name": "Google Gemini(PaLM) Api account"
         }
       }
+    },
+    {
+      "parameters": {
+        "jsCode": "const DAY = 24 * 60 * 60 * 1000;\nconst seen = new Set();\nconst articles = [];\n\nfor (const { json: a } of $input.all()) {\n  const date = new Date(a.isoDate || a.pubDate);\n  if (!a.link || seen.has(a.link) || isNaN(date) || Date.now() - date > DAY) continue;\n  seen.add(a.link);\n  articles.push({\n    title: a.title,\n    link: a.link,\n    snippet: (a.contentSnippet || '').slice(0, 200),\n  });\n}\n\nreturn [{ json: { articles: articles.slice(0, 60) } }];\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        -144
+      ],
+      "id": "5cb4d35d-a53b-407b-8d9d-6b07f11778a8",
+      "name": "Articles du jour"
+    },
+    {
+      "parameters": {
+        "fromEmail": "REDACTED",
+        "toEmail": "={{ $('Users to send').item.json.email }}",
+        "subject": "=Ta newsletter Persona du {{ $now.setZone($('Users to send').item.json.timezone).toFormat('dd/MM/yyyy') }}",
+        "emailFormat": "html",
+        "html": "=<div style=\"font-family: Arial, sans-serif; max-width: 600px; margin: auto; color: #222;\">\n{{ $json.text.replace(/^\\s*```(?:html)?\\s*/i, '').replace(/\\s*```\\s*$/, '') }}\n<hr style=\"margin-top: 32px; border: none; border-top: 1px solid #ddd;\">\n<p style=\"font-size: 12px; color: #777;\">\nTu reçois cet email car tu t'es inscrit à Persona avec l'adresse {{ $('Users to send').item.json.email }}.<br>\nPour ne plus recevoir la newsletter, écris « me désabonner » dans le chat Persona.\nTu peux aussi y écrire « mes données » pour voir ce que nous conservons, ou « supprimer mes données » pour tout effacer.\n</p>\n</div>",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        960,
+        -144
+      ],
+      "id": "625fbebc-51e1-478f-b7b6-52ca744b4d8e",
+      "name": "Send newsletter",
+      "webhookId": "f4025216-1a94-4c3d-89f7-44cfd0854ade",
+      "credentials": {
+        "smtp": {
+          "id": "pJYg7TRMtC794goa",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE users\nSET last_sent_at = now(), send_now = FALSE\nWHERE id = $1;\n",
+        "options": {
+          "queryReplacement": "={{ [$('Users to send').item.json.id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1184,
+        -144
+      ],
+      "id": "e5eb8293-4395-4980-b10d-00130f7c4cb6",
+      "name": "Marquer envoyé",
+      "credentials": {
+        "postgres": {
+          "id": "19PsrgdCDU3Y02Ne",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "user_id",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -800,
+        288
+      ],
+      "id": "3299a22a-2f31-4e79-8f61-ca0ebe03aacf",
+      "name": "Appel depuis le chat"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE users\nSET send_now = TRUE\nWHERE id = $1 AND active\nRETURNING id;\n",
+        "options": {
+          "queryReplacement": "={{ [$json.user_id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        -576,
+        288
+      ],
+      "id": "f538438a-ccdd-4cf9-bdc7-eebb21a54994",
+      "name": "Demander l'envoi",
+      "credentials": {
+        "postgres": {
+          "id": "19PsrgdCDU3Y02Ne",
+          "name": "Postgres account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -167,7 +262,22 @@
       "main": [
         [
           {
-            "node": "Users to send",
+            "node": "RSS Read1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS JEU VIDEO",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS MUSIQUE",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read",
             "type": "main",
             "index": 0
           }
@@ -222,44 +332,7 @@
       "main": [
         [
           {
-            "node": "Code in JavaScript",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Users to send": {
-      "main": [
-        [
-          {
-            "node": "RSS MUSIQUE",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "RSS JEU VIDEO",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "RSS Read",
-            "type": "main",
-            "index": 0
-          },
-          {
-            "node": "RSS Read1",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Code in JavaScript": {
-      "main": [
-        [
-          {
-            "node": "Basic LLM Chain",
+            "node": "Articles du jour",
             "type": "main",
             "index": 0
           }
@@ -272,6 +345,87 @@
           {
             "node": "Basic LLM Chain",
             "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Articles du jour": {
+      "main": [
+        [
+          {
+            "node": "Users to send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Users to send": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Send newsletter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send newsletter": {
+      "main": [
+        [
+          {
+            "node": "Marquer envoyé",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Appel depuis le chat": {
+      "main": [
+        [
+          {
+            "node": "Demander l'envoi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Demander l'envoi": {
+      "main": [
+        [
+          {
+            "node": "RSS Read1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS JEU VIDEO",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS MUSIQUE",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "RSS Read",
+            "type": "main",
             "index": 0
           }
         ]

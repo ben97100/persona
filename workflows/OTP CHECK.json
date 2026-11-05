@@ -698,28 +698,45 @@
     },
     {
       "parameters": {
-        "descriptionType": "manual",
-        "toolDescription": "Demande l'envoi d'une newsletter à l'utilisateur connecté dès le prochain passage du planificateur (quelques minutes), sans attendre son heure habituelle. Si le résultat est vide, l'utilisateur est désabonné : propose-lui de se réabonner. Aucun paramètre.",
-        "operation": "executeQuery",
-        "query": "UPDATE users\nSET send_now = TRUE\nWHERE id = $1 AND active\nRETURNING send_now;",
-        "options": {
-          "queryReplacement": "={{ [$('Session valide ?').first().json.user_id] }}"
+        "description": "Envoie immédiatement la newsletter du jour à l'utilisateur connecté (prend environ 20 secondes). Si le résultat est vide, l'utilisateur est désabonné : propose-lui de se réabonner. Aucun paramètre.",
+        "workflowId": {
+          "__rl": true,
+          "value": "dSWFs3pNWmyz3HP5",
+          "mode": "list",
+          "cachedResultName": "newsletter"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "user_id": "={{ $('Session valide ?').first().json.user_id }}"
+          },
+          "matchingColumns": [
+            "user_id"
+          ],
+          "schema": [
+            {
+              "id": "user_id",
+              "displayName": "user_id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "canBeUsedToMatch": true,
+              "type": "number",
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
         }
       },
-      "type": "n8n-nodes-base.postgresTool",
-      "typeVersion": 2.6,
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 2.2,
       "position": [
         1280,
         320
       ],
       "id": "b3b4e5f2-e61f-45f3-b8bd-1ef8f0192ac9",
-      "name": "Recevoir ma newsletter",
-      "credentials": {
-        "postgres": {
-          "id": "19PsrgdCDU3Y02Ne",
-          "name": "Postgres account"
-        }
-      }
+      "name": "Recevoir ma newsletter"
     },
     {
       "parameters": {
