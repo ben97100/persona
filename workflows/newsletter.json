@@ -166,7 +166,7 @@
     },
     {
       "parameters": {
-        "fromEmail": "REDACTED",
+        "fromEmail": "={{ $env.SENDER_EMAIL }}",
         "toEmail": "={{ $('Users to send').item.json.email }}",
         "subject": "=Ta newsletter Persona du {{ $now.setZone($('Users to send').item.json.timezone).toFormat('dd/MM/yyyy') }}",
         "emailFormat": "html",
