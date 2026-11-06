@@ -13,6 +13,8 @@ CREATE TABLE IF NOT EXISTS users (
     last_sent_at  TIMESTAMPTZ,
     active        BOOLEAN      NOT NULL DEFAULT TRUE,   -- FALSE = désabonné
     send_now      BOOLEAN      NOT NULL DEFAULT FALSE,  -- newsletter demandée via le chat
+    unsubscribed_at    TIMESTAMPTZ,                     -- RGPD : compte supprimé 6 mois après
+    deletion_warned_at TIMESTAMPTZ,                     -- mail de prévenance envoyé avant suppression
 
     consent_at    TIMESTAMPTZ  NOT NULL,                -- RGPD : consentement obligatoire
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT now()
@@ -35,4 +37,12 @@ CREATE TABLE IF NOT EXISTS sessions (
     session_id  TEXT         PRIMARY KEY,                 -- sessionId du Chat Trigger
     user_id     INT          NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     expires_at  TIMESTAMPTZ  NOT NULL DEFAULT now() + INTERVAL '12 hours'
+);
+
+-- Limite de messages dans le chat (protège le quota Gemini)
+CREATE TABLE IF NOT EXISTS chat_rate (
+    session_id  TEXT         NOT NULL,
+    hour        TIMESTAMPTZ  NOT NULL,                    -- début de l'heure en cours
+    count       INT          NOT NULL DEFAULT 1,
+    PRIMARY KEY (session_id, hour)
 );
