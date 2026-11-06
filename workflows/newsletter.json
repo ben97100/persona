@@ -19,7 +19,7 @@
         16
       ],
       "id": "247638e6-26ad-4178-957e-3902d68e2ff5",
-      "name": "Schedule Trigger"
+      "name": "Toutes les 30 min"
     },
     {
       "parameters": {
@@ -63,7 +63,7 @@
         112
       ],
       "id": "ea9bfdab-b091-4cca-876d-0262063d85ab",
-      "name": "RSS Read",
+      "name": "RSS LE MONDE",
       "onError": "continueRegularOutput"
     },
     {
@@ -80,7 +80,7 @@
         -464
       ],
       "id": "b77d5420-e807-4e35-bc13-5234cf95c7d7",
-      "name": "RSS Read1",
+      "name": "RSS BBC ECONOMIE",
       "onError": "continueRegularOutput"
     },
     {
@@ -94,12 +94,12 @@
         -144
       ],
       "id": "9a2ca87a-b15f-4453-a578-465a3c3fd533",
-      "name": "Merge"
+      "name": "Fusionner les flux"
     },
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT id, email, topics, timezone\nFROM users\nWHERE active\n  AND (send_now\n       OR ((now() AT TIME ZONE timezone)::time >= send_time\n           AND (last_sent_at IS NULL\n                OR (last_sent_at AT TIME ZONE timezone)::date < (now() AT TIME ZONE timezone)::date)));\n",
+        "query": "WITH due AS (\n  SELECT id, last_sent_at, send_now\n  FROM users\n  WHERE active\n    AND (send_now\n         OR ((now() AT TIME ZONE timezone)::time >= send_time\n             AND (last_sent_at IS NULL\n                  OR (last_sent_at AT TIME ZONE timezone)::date < (now() AT TIME ZONE timezone)::date)))\n  FOR UPDATE SKIP LOCKED\n)\nUPDATE users u\nSET last_sent_at = now(), send_now = FALSE\nFROM due\nWHERE u.id = due.id\nRETURNING u.id, u.email, u.topics, u.timezone,\n          due.last_sent_at AS prev_sent_at, due.send_now AS prev_send_now;\n",
         "options": {}
       },
       "type": "n8n-nodes-base.postgres",
@@ -109,7 +109,7 @@
         -144
       ],
       "id": "f6f367c5-a844-49f8-8ee0-028b80de69a8",
-      "name": "Users to send",
+      "name": "Réserver les destinataires",
       "credentials": {
         "postgres": {
           "id": "19PsrgdCDU3Y02Ne",
@@ -130,7 +130,8 @@
         -144
       ],
       "id": "b82be5db-efac-49c0-9173-3daa5a92d1eb",
-      "name": "Basic LLM Chain"
+      "name": "Rédiger la newsletter",
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -143,7 +144,7 @@
         64
       ],
       "id": "4d068780-e2cf-4800-874a-816781d42b20",
-      "name": "Google Gemini Chat Model",
+      "name": "Gemini",
       "credentials": {
         "googlePalmApi": {
           "id": "ysiZ8yIhZD3F4KIZ",
@@ -167,10 +168,10 @@
     {
       "parameters": {
         "fromEmail": "={{ $env.SENDER_EMAIL }}",
-        "toEmail": "={{ $('Users to send').item.json.email }}",
-        "subject": "=Ta newsletter Persona du {{ $now.setZone($('Users to send').item.json.timezone).toFormat('dd/MM/yyyy') }}",
+        "toEmail": "={{ $('Réserver les destinataires').item.json.email }}",
+        "subject": "=Ta newsletter Persona du {{ $now.setZone($('Réserver les destinataires').item.json.timezone).toFormat('dd/MM/yyyy') }}",
         "emailFormat": "html",
-        "html": "=<div style=\"font-family: Arial, sans-serif; max-width: 600px; margin: auto; color: #222;\">\n{{ $json.text.replace(/^\\s*```(?:html)?\\s*/i, '').replace(/\\s*```\\s*$/, '') }}\n<hr style=\"margin-top: 32px; border: none; border-top: 1px solid #ddd;\">\n<p style=\"font-size: 12px; color: #777;\">\nTu reçois cet email car tu t'es inscrit à Persona avec l'adresse {{ $('Users to send').item.json.email }}.<br>\nPour ne plus recevoir la newsletter, écris « me désabonner » dans le chat Persona.\nTu peux aussi y écrire « mes données » pour voir ce que nous conservons, ou « supprimer mes données » pour tout effacer.\n</p>\n</div>",
+        "html": "=<div style=\"font-family: Arial, sans-serif; max-width: 600px; margin: auto; color: #222;\">\n{{ $json.text.replace(/^\\s*```(?:html)?\\s*/i, '').replace(/\\s*```\\s*$/, '') }}\n<hr style=\"margin-top: 32px; border: none; border-top: 1px solid #ddd;\">\n<p style=\"font-size: 12px; color: #777;\">\nTu reçois cet email car tu t'es inscrit à Persona avec l'adresse {{ $('Réserver les destinataires').item.json.email }}.<br>\nPour ne plus recevoir la newsletter, écris « me désabonner » dans le chat Persona.\nTu peux aussi y écrire « mes données » pour voir ce que nous conservons, ou « supprimer mes données » pour tout effacer.\n</p>\n</div>",
         "options": {}
       },
       "type": "n8n-nodes-base.emailSend",
@@ -187,30 +188,8 @@
           "id": "pJYg7TRMtC794goa",
           "name": "SMTP account"
         }
-      }
-    },
-    {
-      "parameters": {
-        "operation": "executeQuery",
-        "query": "UPDATE users\nSET last_sent_at = now(), send_now = FALSE\nWHERE id = $1;\n",
-        "options": {
-          "queryReplacement": "={{ [$('Users to send').item.json.id] }}"
-        }
       },
-      "type": "n8n-nodes-base.postgres",
-      "typeVersion": 2.8,
-      "position": [
-        1184,
-        -144
-      ],
-      "id": "e5eb8293-4395-4980-b10d-00130f7c4cb6",
-      "name": "Marquer envoyé",
-      "credentials": {
-        "postgres": {
-          "id": "19PsrgdCDU3Y02Ne",
-          "name": "Postgres account"
-        }
-      }
+      "onError": "continueErrorOutput"
     },
     {
       "parameters": {
@@ -254,15 +233,64 @@
           "name": "Postgres account"
         }
       }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE users\nSET last_sent_at = NULLIF($2, '')::timestamptz,\n    send_now = $3::boolean\nWHERE id = $1;\n",
+        "options": {
+          "queryReplacement": "={{ [$('Réserver les destinataires').item.json.id, $('Réserver les destinataires').item.json.prev_sent_at ?? '', String($('Réserver les destinataires').item.json.prev_send_now)] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        1184,
+        96
+      ],
+      "id": "c32fd5e5-17c2-4dfe-bc26-861e7c3e980e",
+      "name": "Annuler la réservation",
+      "credentials": {
+        "postgres": {
+          "id": "19PsrgdCDU3Y02Ne",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SENDER_EMAIL }}",
+        "toEmail": "={{ $env.SENDER_EMAIL }}",
+        "subject": "⚠️ Persona : des newsletters n'ont pas pu être envoyées",
+        "emailFormat": "text",
+        "text": "=Échec pendant la rédaction ou l'envoi de la newsletter (exécution {{ $execution.id }}).\nUtilisateurs concernés : {{ $('Annuler la réservation').all().length }}.\nLeur réservation a été annulée : ils seront retentés au prochain passage (30 min).\n\nVérifie les identifiants Gemini et SMTP dans n8n.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1408,
+        96
+      ],
+      "id": "eaf9385c-b7e5-41b8-9f1e-4da98d4a740e",
+      "name": "Alerte échec d'envoi",
+      "webhookId": "1c5fb649-45a6-4e0d-905d-fbffe6a3682f",
+      "executeOnce": true,
+      "credentials": {
+        "smtp": {
+          "id": "pJYg7TRMtC794goa",
+          "name": "SMTP account"
+        }
+      }
     }
   ],
   "pinData": {},
   "connections": {
-    "Schedule Trigger": {
+    "Toutes les 30 min": {
       "main": [
         [
           {
-            "node": "RSS Read1",
+            "node": "RSS BBC ECONOMIE",
             "type": "main",
             "index": 0
           },
@@ -277,7 +305,7 @@
             "index": 0
           },
           {
-            "node": "RSS Read",
+            "node": "RSS LE MONDE",
             "type": "main",
             "index": 0
           }
@@ -288,18 +316,18 @@
       "main": [
         [
           {
-            "node": "Merge",
+            "node": "Fusionner les flux",
             "type": "main",
             "index": 2
           }
         ]
       ]
     },
-    "RSS Read1": {
+    "RSS BBC ECONOMIE": {
       "main": [
         [
           {
-            "node": "Merge",
+            "node": "Fusionner les flux",
             "type": "main",
             "index": 0
           }
@@ -310,25 +338,25 @@
       "main": [
         [
           {
-            "node": "Merge",
+            "node": "Fusionner les flux",
             "type": "main",
             "index": 1
           }
         ]
       ]
     },
-    "RSS Read": {
+    "RSS LE MONDE": {
       "main": [
         [
           {
-            "node": "Merge",
+            "node": "Fusionner les flux",
             "type": "main",
             "index": 3
           }
         ]
       ]
     },
-    "Merge": {
+    "Fusionner les flux": {
       "main": [
         [
           {
@@ -339,11 +367,11 @@
         ]
       ]
     },
-    "Google Gemini Chat Model": {
+    "Gemini": {
       "ai_languageModel": [
         [
           {
-            "node": "Basic LLM Chain",
+            "node": "Rédiger la newsletter",
             "type": "ai_languageModel",
             "index": 0
           }
@@ -354,29 +382,36 @@
       "main": [
         [
           {
-            "node": "Users to send",
+            "node": "Réserver les destinataires",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Users to send": {
+    "Réserver les destinataires": {
       "main": [
         [
           {
-            "node": "Basic LLM Chain",
+            "node": "Rédiger la newsletter",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Basic LLM Chain": {
+    "Rédiger la newsletter": {
       "main": [
         [
           {
             "node": "Send newsletter",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Annuler la réservation",
             "type": "main",
             "index": 0
           }
@@ -385,9 +420,10 @@
     },
     "Send newsletter": {
       "main": [
+        [],
         [
           {
-            "node": "Marquer envoyé",
+            "node": "Annuler la réservation",
             "type": "main",
             "index": 0
           }
@@ -409,7 +445,7 @@
       "main": [
         [
           {
-            "node": "RSS Read1",
+            "node": "RSS BBC ECONOMIE",
             "type": "main",
             "index": 0
           },
@@ -424,7 +460,18 @@
             "index": 0
           },
           {
-            "node": "RSS Read",
+            "node": "RSS LE MONDE",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Annuler la réservation": {
+      "main": [
+        [
+          {
+            "node": "Alerte échec d'envoi",
             "type": "main",
             "index": 0
           }
@@ -435,7 +482,8 @@
   "active": false,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "errorWorkflow": "persErrorAlert01"
   },
   "versionId": "e81c4dc9-5901-4e5f-bd8a-bf4a090be6bb",
   "meta": {

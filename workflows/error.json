@@ -1,0 +1,61 @@
+{
+  "name": "error alert",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "5baecdcb-c00d-4e3a-9de0-57ba7fcf2610",
+      "name": "Erreur dans un workflow"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SENDER_EMAIL }}",
+        "toEmail": "={{ $env.SENDER_EMAIL }}",
+        "subject": "=⚠️ Persona : le workflow « {{ $json.workflow?.name }} » a échoué",
+        "emailFormat": "text",
+        "text": "=Workflow : {{ $json.workflow?.name }}\nNœud en erreur : {{ $json.execution?.lastNodeExecuted ?? $json.trigger?.error?.node?.name ?? 'inconnu' }}\nMessage : {{ $json.execution?.error?.message ?? $json.trigger?.error?.message ?? 'inconnu' }}\nDate : {{ $now.toFormat('dd/MM/yyyy HH:mm') }}\n\nDétail de l'exécution : {{ $json.execution?.url ?? 'non disponible' }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        224,
+        0
+      ],
+      "id": "c6b7ba8f-9a63-427a-bbd5-4882db4412b1",
+      "name": "Alerte par email",
+      "webhookId": "8a7d2a5c-f63d-47dc-8d62-7a59e0fd94a2",
+      "credentials": {
+        "smtp": {
+          "id": "pJYg7TRMtC794goa",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Erreur dans un workflow": {
+      "main": [
+        [
+          {
+            "node": "Alerte par email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "id": "persErrorAlert01",
+  "tags": []
+}
