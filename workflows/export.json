@@ -1,0 +1,132 @@
+{
+  "name": "data export",
+  "nodes": [
+    {
+      "parameters": {
+        "workflowInputs": {
+          "values": [
+            {
+              "name": "user_id",
+              "type": "number"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "52a512e7-89eb-48fe-a92d-79f6f8cd9d50",
+      "name": "Appel depuis le chat"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT u.email,\n       json_build_object(\n         'exporte_le', now(),\n         'compte', json_build_object(\n           'email', u.email, 'role', u.role, 'centres_interet', u.topics,\n           'heure_envoi', to_char(u.send_time, 'HH24:MI'), 'fuseau_horaire', u.timezone,\n           'abonne', u.active, 'desabonne_le', u.unsubscribed_at,\n           'dernier_envoi', u.last_sent_at, 'consentement_le', u.consent_at, 'cree_le', u.created_at),\n         'sessions', (SELECT coalesce(json_agg(json_build_object('expire_le', s.expires_at)), '[]')\n                      FROM sessions s WHERE s.user_id = u.id)\n       ) AS donnees\nFROM users u\nWHERE u.id = $1;",
+        "options": {
+          "queryReplacement": "={{ [$json.user_id] }}"
+        }
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        224,
+        0
+      ],
+      "id": "9789a723-aede-4639-b30c-3aa7a453fd97",
+      "name": "Lire mes données",
+      "credentials": {
+        "postgres": {
+          "id": "19PsrgdCDU3Y02Ne",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const json = JSON.stringify($json.donnees, null, 2);\nconst file = await this.helpers.prepareBinaryData(\n  Buffer.from(json, 'utf8'), 'persona-mes-donnees.json', 'application/json');\nreturn { json: { email: $json.email }, binary: { data: file } };\n"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        448,
+        0
+      ],
+      "id": "6ad43ae7-de7c-4d91-bb46-a514b16f600f",
+      "name": "Créer le fichier JSON"
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SENDER_EMAIL }}",
+        "toEmail": "={{ $json.email }}",
+        "subject": "Tes données Persona",
+        "emailFormat": "text",
+        "text": "Bonjour,\n\nTu trouveras en pièce jointe toutes les données que Persona conserve sur toi, au format JSON.\n\nSi tu n'as pas fait cette demande, écris « supprimer mes données » dans le chat ou ignore ce message.",
+        "options": {
+          "attachments": "data"
+        }
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        0
+      ],
+      "id": "cbaeac36-c7ea-4f13-a800-e1b8e37871a5",
+      "name": "Envoyer l'export",
+      "webhookId": "834833f6-200e-48b6-81c8-7070e599489b",
+      "credentials": {
+        "smtp": {
+          "id": "pJYg7TRMtC794goa",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Appel depuis le chat": {
+      "main": [
+        [
+          {
+            "node": "Lire mes données",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lire mes données": {
+      "main": [
+        [
+          {
+            "node": "Créer le fichier JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Créer le fichier JSON": {
+      "main": [
+        [
+          {
+            "node": "Envoyer l'export",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "persErrorAlert01"
+  },
+  "id": "persDataExport01",
+  "tags": []
+}
