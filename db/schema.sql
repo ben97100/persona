@@ -13,6 +13,11 @@ CREATE TABLE IF NOT EXISTS users (
     last_sent_at  TIMESTAMPTZ,
     active        BOOLEAN      NOT NULL DEFAULT TRUE,   -- FALSE = désabonné
     send_now      BOOLEAN      NOT NULL DEFAULT FALSE,  -- newsletter demandée via le chat
+    retry_at      TIMESTAMPTZ,                          -- après un échec d'envoi : prochain essai
+    format        VARCHAR(10)  NOT NULL DEFAULT 'html' CHECK (format IN ('html', 'texte', 'reseaux')),
+    feedback      VARCHAR(500) NOT NULL DEFAULT '',     -- consignes de l'utilisateur pour ses newsletters
+    blocked_sources TEXT[]     NOT NULL DEFAULT '{}',   -- domaines exclus (ex : numerama.com)
+    last_newsletter JSONB,                              -- articles envoyés la dernière fois (pour les retours)
     unsubscribed_at    TIMESTAMPTZ,                     -- RGPD : compte supprimé 6 mois après
     deletion_warned_at TIMESTAMPTZ,                     -- mail de prévenance envoyé avant suppression
 
