@@ -24,7 +24,7 @@
     {
       "parameters": {
         "operation": "executeQuery",
-        "query": "SELECT u.email,\n       json_build_object(\n         'exporte_le', now(),\n         'compte', json_build_object(\n           'email', u.email, 'role', u.role, 'centres_interet', u.topics,\n           'heure_envoi', to_char(u.send_time, 'HH24:MI'), 'fuseau_horaire', u.timezone,\n           'abonne', u.active, 'desabonne_le', u.unsubscribed_at,\n           'dernier_envoi', u.last_sent_at, 'consentement_le', u.consent_at, 'cree_le', u.created_at),\n         'sessions', (SELECT coalesce(json_agg(json_build_object('expire_le', s.expires_at)), '[]')\n                      FROM sessions s WHERE s.user_id = u.id)\n       ) AS donnees\nFROM users u\nWHERE u.id = $1;",
+        "query": "SELECT u.email,\n       json_build_object(\n         'exporte_le', now(),\n         'compte', json_build_object(\n           'email', u.email, 'role', u.role, 'centres_interet', u.topics,\n           'heure_envoi', to_char(u.send_time, 'HH24:MI'), 'fuseau_horaire', u.timezone,\n           'format', u.format, 'consignes', u.feedback, 'sources_bloquees', u.blocked_sources,\n           'derniere_newsletter', u.last_newsletter,\n           'abonne', u.active, 'desabonne_le', u.unsubscribed_at,\n           'dernier_envoi', u.last_sent_at, 'consentement_le', u.consent_at, 'cree_le', u.created_at),\n         'sessions', (SELECT coalesce(json_agg(json_build_object('expire_le', s.expires_at)), '[]')\n                      FROM sessions s WHERE s.user_id = u.id)\n       ) AS donnees\nFROM users u\nWHERE u.id = $1;",
         "options": {
           "queryReplacement": "={{ [$json.user_id] }}"
         }
