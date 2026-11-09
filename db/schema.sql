@@ -53,3 +53,35 @@ CREATE TABLE IF NOT EXISTS chat_rate (
     count       INT          NOT NULL DEFAULT 1,
     PRIMARY KEY (session_id, hour)
 );
+
+
+-- Flux RSS lus par la newsletter (une ligne par flux ; active = FALSE pour en couper un)
+CREATE TABLE IF NOT EXISTS sources (
+    id        SERIAL  PRIMARY KEY,
+    category  TEXT    NOT NULL,
+    url       TEXT    NOT NULL UNIQUE,
+    active    BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+INSERT INTO sources (category, url) VALUES
+    ('international', 'https://www.lemonde.fr/international/rss_full.xml'),
+    ('économie', 'https://www.lemonde.fr/economie/rss_full.xml'),
+    ('économie', 'https://feeds.bbci.co.uk/news/business/rss.xml'),
+    ('tech', 'https://www.lemonde.fr/pixels/rss_full.xml'),
+    ('tech', 'https://www.numerama.com/feed/'),
+    ('tech', 'https://www.01net.com/actualites/feed/'),
+    ('science', 'https://www.lemonde.fr/sciences/rss_full.xml'),
+    ('science', 'https://www.sciencesetavenir.fr/rss.xml'),
+    ('sport', 'https://www.lemonde.fr/sport/rss_full.xml'),
+    ('sport', 'https://www.francetvinfo.fr/sports.rss'),
+    ('jeux vidéo', 'http://www.gamekult.com/feeds/actu.html'),
+    ('jeux vidéo', 'https://www.jeuxvideo.com/rss/rss.xml'),
+    ('musique', 'https://www.resmusica.com/feed/'),
+    ('cinéma', 'https://www.lemonde.fr/cinema/rss_full.xml'),
+    ('culture', 'https://www.lemonde.fr/culture/rss_full.xml'),
+    ('environnement', 'https://www.lemonde.fr/planete/rss_full.xml'),
+    ('santé', 'https://www.lemonde.fr/sante/rss_full.xml'),
+    ('la réunion', 'https://www.clicanoo.re/rss'),
+    ('actualité', 'https://www.france24.com/fr/rss'),
+    ('actualité', 'https://www.lemonde.fr/rss/une.xml')
+ON CONFLICT (url) DO NOTHING;

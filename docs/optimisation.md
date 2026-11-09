@@ -1,56 +1,71 @@
-# Optimisation du temps et des tokens
+# Optimisation du temps et des ressources
 
-Mesures faites le 06/11/2026 sur les vrais flux du jour (20 flux, 516 articles lus, 62 retenus).
-Tokens estimés à 4 caractères par token.
+Mesures faites le 09/11/2026 sur un portable sans GPU (Intel i7-1355U, 16 Go de RAM),
+avec les vrais flux du jour. Le LLM tourne en local : il n'y a pas de facture de tokens, mais chaque
+token coûte du **temps de calcul**. Toutes les optimisations visent donc le temps de réponse.
 
 ## 1. Ne rien faire quand personne n'attend de newsletter
 
-Le workflow `newsletter` tourne chaque minute pour envoyer à l'heure exacte, mais il commence par une
-requête SQL qui compte les destinataires. S'il n'y en a aucun, il s'arrête : aucun flux RSS lu, aucun appel à Gemini.
+Le workflow `newsletter` tourne chaque minute pour envoyer à l'heure exacte. Il commence par une requête
+SQL qui compte les destinataires : s'il n'y en a aucun, il s'arrête.
 
-| | Avant | Maintenant |
+| | Sans ce contrôle | Avec |
 | --- | --- | --- |
-| Précision de l'heure d'envoi | jusqu'à 30 min de retard | ~1 min |
-| Lectures RSS par jour | 48 passages × 4 flux = 192, même sans destinataire | 20 flux × nombre d'heures d'envoi distinctes |
-| Coût d'un passage sans destinataire | 4 requêtes HTTP | 1 requête SQL |
+| Précision de l'heure d'envoi | — | ~1 min |
+| Coût d'un passage sans destinataire | 20 flux RSS lus + tri | 1 requête SQL |
 
 ## 2. Lire les flux une seule fois pour tous les utilisateurs
 
-Les flux sont lus et triés une fois par passage, puis partagés entre tous les destinataires. Le coût RSS ne
-dépend pas du nombre d'abonnés.
+Les flux sont lus et triés une fois par passage, puis la même liste sert à tous les destinataires
+du moment. Le coût RSS ne dépend pas du nombre d'abonnés.
 
-## 3. Envoyer à Gemini seulement les articles utiles
+## 3. Limiter le texte envoyé au LLM
 
-Avant, chaque utilisateur recevait la même liste de 60 articles, avec leurs URL. Maintenant :
+Chaîne de nœuds no-code, mesurée sur un passage réel :
 
-- 6 articles maximum par catégorie (les plus récents) ;
-- les articles des **sources bloquées** par l'utilisateur sont retirés ;
-- si ses centres d'intérêt correspondent à des catégories (y compris via des synonymes : « foot » → sport,
-  « IA » → tech, « séries » → cinéma), seules ces catégories et l'actualité générale sont proposées ;
-- chaque article est désigné par un **numéro** au lieu de son URL : Gemini répond par numéros.
-
-| Profil | Articles proposés | Tokens d'entrée (articles) |
+| Étape | Nœud | Articles |
 | --- | --- | --- |
-| Avant (tout le monde) | 60 | ≈ 6 150 |
-| « foot » | 12 / 62 | ≈ 980 (**−84 %**) |
-| « jeux vidéo » | 12 / 62 | ≈ 950 (**−85 %**) |
-| « IA, climat » | 17 / 62 | ≈ 1 390 (**−77 %**) |
-| « tech, sport » | 18 / 62 | ≈ 1 460 (**−76 %**) |
-| sujet inconnu ou aucun | 62 / 62 | ≈ 4 810 (−22 %) |
+| Lecture des 20 flux | RSS Read | 512 |
+| Moins de 24 h | Filter | 200 |
+| Sans doublons | Remove Duplicates | 178 |
+| Les plus récents | Sort + Limit | **30** |
 
-## 4. Une réponse courte et structurée
+Chaque article est réduit à son titre, sa source, sa catégorie et un extrait de 200 caractères.
+Le LLM reçoit donc une liste de taille fixe, quel que soit le nombre de flux.
 
-Gemini renvoie un petit JSON (`titre`, `intro`, puis `id` et `resume` pour 5 articles) au lieu d'un email HTML
-complet. La mise en page, les images, les liens et le recoupement des sources sont faits en JavaScript, sans
-tokens. Résultat : une sortie environ deux fois plus courte, et des liens qui ne peuvent pas être inventés.
+## 4. Choix du modèle
 
-## 5. Recoupement sans appel supplémentaire
+Tests faits sur la même machine, avec la même phrase (« je veux une newsletter sur l'économie à 14h37 »)
+et les outils de l'agent :
 
-Le recoupement compare les titres des articles du jour entre sources différentes (mots communs).
-Il ne coûte aucun appel à Gemini. Sur les 63 articles testés, 6 sont confirmés par une autre source,
-et l'un d'eux a fait ressortir un écart de chiffres entre deux médias (29 blessés contre 16).
+| Modèle | Vitesse | Appel d'outil | Verdict |
+| --- | --- | --- | --- |
+| `qwen3:4b` (mode « thinking ») | 6 à 11 tokens/s, 30 à 90 s par réponse | ✅ | Trop lent |
+| `qwen3:1.7b` | plus rapide | ⚠️ arguments mal formés (objet au lieu de texte) | Peu fiable |
+| `granite3.1-moe:3b` | 34 tokens/s | ❌ n'appelle jamais l'outil, invente la réponse | Rejeté |
+| **`qwen3:4b-instruct-2507`** | **~15 s au 1er appel, ~3 s ensuite** | ✅ | **Retenu** |
+
+La version « instruct » n'a pas de phase de réflexion cachée : elle répond directement.
+
+## 5. Réglages d'Ollama
+
+| Réglage | Valeur | Effet |
+| --- | --- | --- |
+| `OLLAMA_KEEP_ALIVE` | `-1` | Le modèle reste en mémoire : plus de rechargement entre deux messages. |
+| Number of CPU Threads | `8` | Ollama utilisait 2 cœurs sur 12 par défaut. |
+| Max Tokens to Generate | 400 (chat), 1500 (newsletter) | Empêche une réponse de partir en boucle (vu : 4 600 tokens d'un coup). |
+| Repetition Penalty | `1.15` | Limite les répétitions. |
+| Temperature | `0.1` (chat), `0.2` (newsletter) | Réponses plus stables, appels d'outils plus réguliers. |
+
+## 6. Alléger l'agent
+
+- Le message système a été réduit d'environ 2 600 à moins de 1 000 tokens : la politique de
+  confidentialité complète est affichée par un nœud fixe, pas récitée par le LLM.
+- L'agent n'a plus que **9 outils** (16 au départ) : moins de texte à lire et moins d'erreurs de choix.
+- Le désabonnement et la suppression ne passent plus par le LLM : réponse immédiate.
 
 ## Pistes suivantes
 
-- Regrouper les utilisateurs qui ont exactement les mêmes sujets et le même format : un seul appel à Gemini pour le groupe.
-- Mettre en cache le résumé d'un article déjà résumé pour un autre utilisateur le même jour.
+- Réserver quelques articles par catégorie suivie, pour qu'un sujet rare soit toujours représenté.
+- Regrouper les utilisateurs qui ont exactement les mêmes sujets : un seul appel au LLM pour le groupe.
+- Sur un serveur avec GPU, la rédaction passerait de dizaines de secondes à quelques secondes.
