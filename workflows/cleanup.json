@@ -36,7 +36,7 @@
       "name": "Supprimer OTP et sessions expirés",
       "credentials": {
         "postgres": {
-          "id": "19PsrgdCDU3Y02Ne",
+          "id": "6bZCufcCeUSXi580",
           "name": "Postgres account"
         }
       }
@@ -57,7 +57,7 @@
       "name": "Comptes à prévenir",
       "credentials": {
         "postgres": {
-          "id": "19PsrgdCDU3Y02Ne",
+          "id": "6bZCufcCeUSXi580",
           "name": "Postgres account"
         }
       }
@@ -82,7 +82,7 @@
       "webhookId": "21093d3d-b2f1-4632-8d7e-00c5f4560657",
       "credentials": {
         "smtp": {
-          "id": "pJYg7TRMtC794goa",
+          "id": "2jvuMuauIRxAnazE",
           "name": "SMTP account"
         }
       }
@@ -103,7 +103,7 @@
       "name": "Supprimer comptes désabonnés depuis 6 mois",
       "credentials": {
         "postgres": {
-          "id": "19PsrgdCDU3Y02Ne",
+          "id": "6bZCufcCeUSXi580",
           "name": "Postgres account"
         }
       }

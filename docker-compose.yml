@@ -24,6 +24,9 @@ services:
       interval: 5s
       timeout: 5s
       retries: 30
+    environment:
+      - OLLAMA_KEEP_ALIVE=-1
+
 
   # Télécharge le modèle une seule fois au démarrage, puis s'arrête
   ollama-pull:
@@ -35,7 +38,7 @@ services:
     environment:
       - OLLAMA_HOST=http://ollama:11434
     entrypoint: ["ollama", "pull"]
-    command: ["qwen3:4b"]
+    command: ["qwen3:4b-instruct-2507-q4_K_M"]
 
   n8n:
     image: n8nio/n8n
@@ -57,7 +60,7 @@ services:
       - N8N_RESTRICT_FILE_ACCESS_TO=/files
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false   # pour lire SENDER_EMAIL dans les workflows
       - SENDER_EMAIL=${SENDER_EMAIL}
-      - OLLAMA_MODEL=qwen3:4b   # lu par les workflows ; URL Ollama dans le credential n8n : http://ollama:11434
+      - OLLAMA_MODEL=qwen3:4b-instruct-2507-q4_K_M   # lu par les workflows ; URL Ollama dans le credential n8n : http://ollama:11434
     volumes:
       - "${N8N_DIR:-./n8n}/data:/home/node/.n8n"
       - "${N8N_DIR:-./n8n}/local-files:/files"
