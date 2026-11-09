@@ -5,7 +5,8 @@ CREATE EXTENSION IF NOT EXISTS pgcrypto;   -- pour crypt() : hachage du code
 CREATE TABLE IF NOT EXISTS users (
     id            SERIAL       PRIMARY KEY,
     email         VARCHAR(255) NOT NULL UNIQUE,
-    role          VARCHAR(10)  NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
+    name          VARCHAR(100),                         -- prénom ou nom affiché (facultatif)
+    role         VARCHAR(10)  NOT NULL DEFAULT 'user' CHECK (role IN ('user', 'admin')),
 
     topics        TEXT[]       NOT NULL DEFAULT '{}',
     send_time     TIME         NOT NULL DEFAULT '08:00',
@@ -15,6 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
     send_now      BOOLEAN      NOT NULL DEFAULT FALSE,  -- newsletter demandée via le chat
     retry_at      TIMESTAMPTZ,                          -- après un échec d'envoi : prochain essai
     format        VARCHAR(10)  NOT NULL DEFAULT 'html' CHECK (format IN ('html', 'texte', 'reseaux')),
+    article_count SMALLINT     NOT NULL DEFAULT 5 CHECK (article_count BETWEEN 3 AND 10),
     feedback      VARCHAR(500) NOT NULL DEFAULT '',     -- consignes de l'utilisateur pour ses newsletters
     blocked_sources TEXT[]     NOT NULL DEFAULT '{}',   -- domaines exclus (ex : numerama.com)
     last_newsletter JSONB,                              -- articles envoyés la dernière fois (pour les retours)

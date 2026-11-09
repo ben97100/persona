@@ -157,6 +157,7 @@ In French or English, in your own words:
 | "Montre-moi ma dernière newsletter" | shows it in the chat |
 | "Je n'ai pas aimé le 3e article, plus cette source" | blocks that source for the next newsletters |
 | "Fais-la plus courte, avec plus de foot" | saves your instructions for the next newsletters |
+| "Mets-moi 8 articles" | changes the number of stories (3 to 10, default 5) |
 | "Je la veux en format réseaux sociaux" | changes the format: `html` (illustrated email), `texte` (plain text), `reseaux` (short post) |
 | "Exporter mes données" | emails you a JSON file of your data |
 | "Confidentialité" | privacy policy (also works before login) |
@@ -193,7 +194,7 @@ Only articles of the last 24 hours are kept (6 per category at most). For each u
 
 1. the articles of their blocked sources are removed, and only their categories are kept when they are
    recognized (synonyms included: "foot" → sport), which divides the tokens sent to Gemini by 4 to 6;
-2. Gemini picks the 5 most relevant stories and summarizes them, answering in JSON with article numbers:
+2. Gemini picks the most relevant stories (5 by default, 3 to 10 as the user chooses) and summarizes them, answering in JSON with article numbers:
    titles, links and images always come from the feeds, never from the LLM;
 3. each story is **cross-checked**: the same news in another source of the day is shown as
    "✔ Recoupé par …", otherwise "⚠ Une seule source pour l'instant";
@@ -234,7 +235,7 @@ encrypted credentials, chat memory) is in `./n8n/data`.
 
 | Table | Content |
 | --- | --- |
-| `users` | email, role, topics, send time, timezone, format, instructions, blocked sources, last newsletter, subscription, last send, "send now" flag, retry time after a failure, GDPR consent, unsubscribe and deletion-warning dates |
+| `users` | email, role, topics, send time, timezone, format, number of stories, instructions, blocked sources, last newsletter, subscription, last send, "send now" flag, retry time after a failure, GDPR consent, unsubscribe and deletion-warning dates |
 | `login_otp` | hashed OTP codes, attempts, expiry (10 min) |
 | `sessions` | chat session → user, expiry (12 h) |
 | `chat_rate` | messages per session and per hour (rate limit) |
@@ -263,6 +264,7 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS retry_at TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS unsubscribed_at TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS deletion_warned_at TIMESTAMPTZ;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS format VARCHAR(10) NOT NULL DEFAULT 'html' CHECK (format IN ('html', 'texte', 'reseaux'));
+ALTER TABLE users ADD COLUMN IF NOT EXISTS article_count SMALLINT NOT NULL DEFAULT 5 CHECK (article_count BETWEEN 3 AND 10);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS feedback VARCHAR(500) NOT NULL DEFAULT '';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS blocked_sources TEXT[] NOT NULL DEFAULT '{}';
 ALTER TABLE users ADD COLUMN IF NOT EXISTS last_newsletter JSONB;

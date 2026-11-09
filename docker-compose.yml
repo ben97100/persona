@@ -12,11 +12,37 @@ services:
       - db_data:/var/lib/postgresql/data
       - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
 
+  ollama:
+    image: ollama/ollama
+    restart: always
+    ports:
+      - "127.0.0.1:11434:11434"   # API locale, optionnelle (n8n y accède sur le réseau Docker)
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Télécharge le modèle une seule fois au démarrage, puis s'arrête
+  ollama-pull:
+    image: ollama/ollama
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: ["ollama", "pull"]
+    command: ["qwen3:4b"]
+
   n8n:
     image: n8nio/n8n
     restart: always
     depends_on:
       - db
+      - ollama
     ports:
       - "127.0.0.1:5678:5678"
     environment:
@@ -31,9 +57,11 @@ services:
       - N8N_RESTRICT_FILE_ACCESS_TO=/files
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false   # pour lire SENDER_EMAIL dans les workflows
       - SENDER_EMAIL=${SENDER_EMAIL}
+      - OLLAMA_MODEL=qwen3:4b   # lu par les workflows ; URL Ollama dans le credential n8n : http://ollama:11434
     volumes:
       - "${N8N_DIR:-./n8n}/data:/home/node/.n8n"
       - "${N8N_DIR:-./n8n}/local-files:/files"
 
 volumes:
   db_data:
+  ollama_data:

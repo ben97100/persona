@@ -18,7 +18,7 @@ Article 30 du RGPD. Mis à jour le 05/11/2026.
 | Email | Identifier le compte, envoyer codes et newsletters | Jusqu'à la suppression du compte (6 mois après le désabonnement au plus tard) | `users` |
 | Centres d'intérêt, heure, fuseau | Personnaliser le contenu et l'heure d'envoi | Idem | `users` |
 | Rôle (user/admin) | Contrôle d'accès | Idem | `users` |
-| Format, consignes, sources bloquées | Adapter la newsletter aux retours de l'utilisateur | Idem | `users` |
+| Format, nombre d'articles, consignes, sources bloquées | Adapter la newsletter aux retours de l'utilisateur | Idem | `users` |
 | Contenu de la dernière newsletter (titres, liens, résumés) | Permettre de la commenter (« le 3e article ») | Remplacé à chaque envoi | `users.last_newsletter` |
 | Dates de consentement, création, dernier envoi, désabonnement | Preuve du consentement, un seul envoi par jour, durée de conservation | Idem | `users` |
 | Code de connexion (haché bcrypt) | Authentification sans mot de passe | 10 min, supprimé la nuit suivante | `login_otp` |
