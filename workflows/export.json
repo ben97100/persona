@@ -39,7 +39,7 @@
       "name": "Lire mes données",
       "credentials": {
         "postgres": {
-          "id": "19PsrgdCDU3Y02Ne",
+          "id": "6bZCufcCeUSXi580",
           "name": "Postgres account"
         }
       }
@@ -80,7 +80,7 @@
       "webhookId": "834833f6-200e-48b6-81c8-7070e599489b",
       "credentials": {
         "smtp": {
-          "id": "pJYg7TRMtC794goa",
+          "id": "2jvuMuauIRxAnazE",
           "name": "SMTP account"
         }
       }
