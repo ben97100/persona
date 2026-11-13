@@ -46,11 +46,16 @@
     },
     {
       "parameters": {
-        "mode": "runOnceForEachItem",
-        "jsCode": "const json = JSON.stringify($json.donnees, null, 2);\nconst file = await this.helpers.prepareBinaryData(\n  Buffer.from(json, 'utf8'), 'persona-mes-donnees.json', 'application/json');\nreturn { json: { email: $json.email }, binary: { data: file } };\n"
+        "operation": "toJson",
+        "mode": "each",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "persona-mes-donnees.json",
+          "format": true
+        }
       },
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
       "position": [
         448,
         0
@@ -61,7 +66,7 @@
     {
       "parameters": {
         "fromEmail": "={{ $env.SENDER_EMAIL }}",
-        "toEmail": "={{ $json.email }}",
+        "toEmail": "={{ $('Lire mes données').item.json.email }}",
         "subject": "Tes données Persona",
         "emailFormat": "text",
         "text": "Bonjour,\n\nTu trouveras en pièce jointe toutes les données que Persona conserve sur toi, au format JSON.\n\nSi tu n'as pas fait cette demande, écris « supprimer mes données » dans le chat ou ignore ce message.",
