@@ -1,0 +1,154 @@
+{
+  "name": "cleanup",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 3
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "38539615-25b3-484d-8da1-02dde343e35e",
+      "name": "Chaque nuit à 3h"
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH o AS (\n  DELETE FROM login_otp WHERE expires_at < now() - INTERVAL '1 hour' RETURNING 1\n), s AS (\n  DELETE FROM sessions WHERE expires_at < now() RETURNING 1\n), r AS (\n  DELETE FROM chat_rate WHERE hour < now() - INTERVAL '1 day' RETURNING 1\n)\nSELECT (SELECT count(*) FROM o) AS otp_supprimes,\n       (SELECT count(*) FROM s) AS sessions_supprimees,\n       (SELECT count(*) FROM r) AS compteurs_supprimes;\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        224,
+        0
+      ],
+      "id": "fec601e1-3213-4f63-a796-504359095f9d",
+      "name": "Supprimer OTP et sessions expirés",
+      "credentials": {
+        "postgres": {
+          "id": "6bZCufcCeUSXi580",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "UPDATE users\nSET deletion_warned_at = now()\nWHERE NOT active\n  AND unsubscribed_at < now() - INTERVAL '5 months'\n  AND deletion_warned_at IS NULL\nRETURNING email;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        224,
+        208
+      ],
+      "id": "e10f3331-7d5a-43f6-8f28-a5ce7cba3eee",
+      "name": "Comptes à prévenir",
+      "credentials": {
+        "postgres": {
+          "id": "6bZCufcCeUSXi580",
+          "name": "Postgres account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fromEmail": "={{ $env.SENDER_EMAIL }}",
+        "toEmail": "={{ $json.email }}",
+        "subject": "Ton compte Persona sera supprimé dans 1 mois",
+        "emailFormat": "text",
+        "text": "Bonjour,\n\nTu t'es désabonné de Persona il y a 5 mois. Comme annoncé dans notre politique de confidentialité, ton compte et toutes tes données seront supprimés définitivement dans 1 mois.\n\nPour les garder, connecte-toi au chat Persona et écris « me réabonner ».\nPour récupérer tes données avant, écris « exporter mes données ».\n\nSinon, tu n'as rien à faire.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        448,
+        208
+      ],
+      "id": "b89b8f4b-fe0a-43d1-ab1d-3f3590137c14",
+      "name": "Mail de prévenance",
+      "webhookId": "21093d3d-b2f1-4632-8d7e-00c5f4560657",
+      "credentials": {
+        "smtp": {
+          "id": "2jvuMuauIRxAnazE",
+          "name": "SMTP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "WITH u AS (\n  DELETE FROM users\n  WHERE NOT active\n    AND unsubscribed_at < now() - INTERVAL '6 months'\n    AND deletion_warned_at < now() - INTERVAL '25 days'\n  RETURNING email\n), o AS (\n  DELETE FROM login_otp WHERE email IN (SELECT email FROM u)\n)\nSELECT count(*) AS comptes_supprimes FROM u;",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 2.8,
+      "position": [
+        224,
+        416
+      ],
+      "id": "599e8bbb-8846-4694-b09d-0c6d8fb3a18f",
+      "name": "Supprimer comptes désabonnés depuis 6 mois",
+      "credentials": {
+        "postgres": {
+          "id": "6bZCufcCeUSXi580",
+          "name": "Postgres account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chaque nuit à 3h": {
+      "main": [
+        [
+          {
+            "node": "Supprimer OTP et sessions expirés",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Comptes à prévenir",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Supprimer comptes désabonnés depuis 6 mois",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Comptes à prévenir": {
+      "main": [
+        [
+          {
+            "node": "Mail de prévenance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "persErrorAlert01"
+  },
+  "tags": [],
+  "id": "persCleanupJob01"
+}

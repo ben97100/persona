@@ -1,58 +1,72 @@
 services:
-  traefik:
-    image: "traefik"
+  db:
+    image: postgres:17-alpine
     restart: always
-    command:
-      - "--api.insecure=true"
-      - "--providers.docker=true"
-      - "--providers.docker.exposedbydefault=false"
-      - "--entrypoints.web.address=:80"
-      - "--entrypoints.web.http.redirections.entryPoint.to=websecure"
-      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
-      - "--entrypoints.websecure.address=:443"
-      - "--certificatesresolvers.mytlschallenge.acme.tlschallenge=true"
-      - "--certificatesresolvers.mytlschallenge.acme.email=${SSL_EMAIL}"
-      - "--certificatesresolvers.mytlschallenge.acme.storage=/letsencrypt/acme.json"
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB}
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
     ports:
-      - "80:80"
-      - "443:443"
+      - "127.0.0.1:5432:5432"   # pour DBeaver/psql depuis ton Mac, sinon supprimer
     volumes:
-      - traefik_data:/letsencrypt
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - db_data:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+  ollama:
+    image: ollama/ollama
+    restart: always
+    ports:
+      - "127.0.0.1:11434:11434"   # API locale, optionnelle (n8n y accède sur le réseau Docker)
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    environment:
+      - OLLAMA_KEEP_ALIVE=-1
+      - OLLAMA_NUM_PARALLEL=2   # le chat n'attend pas la fin d'une newsletter
+
+
+  # Télécharge le modèle une seule fois au démarrage, puis s'arrête
+  ollama-pull:
+    image: ollama/ollama
+    restart: "no"
+    depends_on:
+      ollama:
+        condition: service_healthy
+    environment:
+      - OLLAMA_HOST=http://ollama:11434
+    entrypoint: ["sh", "-c"]
+    command: ["ollama pull qwen3:4b-instruct-2507-q4_K_M && ollama pull gemma3:4b"]
 
   n8n:
     image: n8nio/n8n
     restart: always
+    depends_on:
+      - db
+      - ollama
     ports:
       - "127.0.0.1:5678:5678"
-    labels:
-      - traefik.enable=true
-      - traefik.http.routers.n8n.rule=Host(`${SUBDOMAIN}.${DOMAIN_NAME}`)
-      - traefik.http.routers.n8n.tls=true
-      - traefik.http.routers.n8n.entrypoints=web,websecure
-      - traefik.http.routers.n8n.tls.certresolver=mytlschallenge
-      - traefik.http.middlewares.n8n.headers.SSLRedirect=true
-      - traefik.http.middlewares.n8n.headers.STSSeconds=315360000
-      - traefik.http.middlewares.n8n.headers.browserXSSFilter=true
-      - traefik.http.middlewares.n8n.headers.contentTypeNosniff=true
-      - traefik.http.middlewares.n8n.headers.forceSTSHeader=true
-      - traefik.http.middlewares.n8n.headers.SSLHost=${DOMAIN_NAME}
-      - traefik.http.middlewares.n8n.headers.STSIncludeSubdomains=true
-      - traefik.http.middlewares.n8n.headers.STSPreload=true
-      - traefik.http.routers.n8n.middlewares=n8n@docker
     environment:
       - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false
-      - N8N_HOST=${SUBDOMAIN}.${DOMAIN_NAME}
+      - N8N_HOST=localhost
       - N8N_PORT=5678
-      - N8N_PROTOCOL=https  
-      - NODE_ENV=production
-      - N8N_WEBHOOK_URL=https://${SUBDOMAIN}.${DOMAIN_NAME}/
+      - N8N_PROTOCOL=http
+      - NODE_FUNCTION_ALLOW_BUILTIN=crypto
+      - WEBHOOK_URL=http://localhost:5678/
       - GENERIC_TIMEZONE=${GENERIC_TIMEZONE}
       - TZ=${GENERIC_TIMEZONE}
       - N8N_RESTRICT_FILE_ACCESS_TO=/files
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false   # pour lire SENDER_EMAIL dans les workflows
+      - SENDER_EMAIL=${SENDER_EMAIL}
+      - OLLAMA_MODEL=qwen3:4b-instruct-2507-q4_K_M   # chat + outils ; URL Ollama dans le credential n8n : http://ollama:11434
+      - OLLAMA_MODEL_SUMMARY=gemma3:4b                # résumé des newsletters
     volumes:
       - "${N8N_DIR:-./n8n}/data:/home/node/.n8n"
       - "${N8N_DIR:-./n8n}/local-files:/files"
 
 volumes:
-  traefik_data:
+  db_data:
+  ollama_data:
